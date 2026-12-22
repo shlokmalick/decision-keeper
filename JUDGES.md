@@ -5,8 +5,8 @@
 
 ## 1. Install (2 minutes)
 
-1. Open the install link above and pick your Atlassian Cloud site.
-2. Install for **Jira** first, then **Confluence**. Accept the scopes (read/write Jira work, read Confluence pages, app storage).
+1. Open the install link above, click **Get app** and pick your Atlassian Cloud site.
+2. Jira is selected for you. **Also tick Confluence** on the same screen: the agent needs it to read the sample page. Accept the permissions (read/write Jira work, read Confluence pages, app storage).
 3. Rovo must be on for the site (Admin → Rovo / Atlassian Intelligence).
 
 ## 2. Load the sample data (2 minutes)
