@@ -1,0 +1,138 @@
+modules:
+  rovo:agent:
+    - key: decision-keeper
+      name: Decision Keeper
+      description: Finds, stores and guards your team's decisions across Jira and
+        Confluence.
+      prompt: resource:agent-prompt;prompt.txt
+      conversationStarters:
+        - Extract decisions from this page
+        - What did we decide about caching?
+        - Does this issue conflict with any past decision?
+      actions:
+        - read-source
+        - extract-decisions
+        - search-decisions
+        - check-conflict
+
+  action:
+    - key: read-source
+      name: Read source
+      function: readSource
+      actionVerb: GET
+      description: Get the full text and link of the Confluence page or Jira issue the user is viewing, or of a link they give. Always use this before extracting decisions.
+      inputs:
+        url:
+          title: Link
+          type: string
+          required: false
+          description: Link to a Confluence page or Jira issue. Leave empty to read the one the user is viewing.
+    - key: extract-decisions
+      name: Save decisions
+      function: saveDecisions
+      actionVerb: CREATE
+      description: Save a list of decisions extracted from a page or issue, after the
+        user has confirmed them.
+      inputs:
+        decisions:
+          title: Decisions JSON
+          type: string
+          required: true
+          description: JSON array of decision objects with title, decision, rationale,
+            decidedBy, date (YYYY-MM-DD) and tags (array of lowercase words)
+        sourceUrl:
+          title: Source URL
+          type: string
+          required: true
+          description: The url value returned by Read source, copied exactly
+    - key: search-decisions
+      name: Search decisions
+      function: searchDecisions
+      actionVerb: GET
+      description: Find stored decisions about a topic. Returns up to 5 matches with
+        who decided, when and the source link.
+      inputs:
+        query:
+          title: Topic
+          type: string
+          required: true
+          description: Words to search for, e.g. "database" or "caching"
+    - key: check-conflict
+      name: Check conflict
+      function: checkConflict
+      actionVerb: GET
+      description: Check whether a Jira issue may conflict with stored decisions.
+        Returns candidate decisions with a score.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, e.g. ENG-42
+
+  trigger:
+    - key: issue-watcher
+      function: onIssueChange
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+
+  jira:issuePanel:
+    - key: decision-panel
+      resource: panel
+      resolver:
+        function: resolver
+      title: Decision Keeper
+      icon: resource:icons;icon.svg
+
+  jira:projectPage:
+    - key: decision-log
+      resource: log
+      resolver:
+        function: resolver
+      title: Decision Log
+
+  function:
+    - key: readSource
+      handler: index.readSource
+    - key: saveDecisions
+      handler: index.saveDecisions
+    - key: searchDecisions
+      handler: index.searchDecisions
+    - key: checkConflict
+      handler: index.checkConflict
+    - key: onIssueChange
+      handler: index.onIssueChange
+    - key: resolver
+      handler: index.resolver
+
+resources:
+  - key: panel
+    path: static/panel
+  - key: log
+    path: static/log
+  - key: agent-prompt
+    path: src/agent
+  - key: icons
+    path: static/icons
+
+app:
+  # One installation for both products, so decisions saved from Confluence are visible in Jira.
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  runtime:
+    name: nodejs26.x
+  id: ari:cloud:ecosystem::app/cb1d02aa-0c2a-4dc1-9b82-e5e68c7e8aa0
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - storage:app
